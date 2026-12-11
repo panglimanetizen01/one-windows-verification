@@ -118,7 +118,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           rustup target add x86_64-pc-windows-gnu
-          $buildOutput = & .\tools\build_network_runtime.ps1 x86_64-pc-windows-gnu
+          & .\tools\build_network_runtime.ps1 x86_64-pc-windows-gnu 2>&1 | Tee-Object -Variable buildOutput
           if ($LASTEXITCODE -ne 0) { throw 'Windows network runtime static library build failed.' }
           $libraryLine = $buildOutput | Where-Object { $_ -like 'ONE_NETWORK_RUNTIME_LIB=*' } | Select-Object -First 1
           if (-not $libraryLine) { throw 'Network runtime helper did not report ONE_NETWORK_RUNTIME_LIB.' }
