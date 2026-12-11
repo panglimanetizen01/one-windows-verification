@@ -112,6 +112,25 @@ jobs:
             throw "Expected AMD64 Windows runner."
           }
 
+      - name: Build target-matched Windows network runtime library
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          rustup target add x86_64-pc-windows-gnu
+          $buildOutput = & .\tools\build_network_runtime.ps1 x86_64-pc-windows-gnu
+          if ($LASTEXITCODE -ne 0) { throw 'Windows network runtime static library build failed.' }
+          $libraryLine = $buildOutput | Where-Object { $_ -like 'ONE_NETWORK_RUNTIME_LIB=*' } | Select-Object -First 1
+          if (-not $libraryLine) { throw 'Network runtime helper did not report ONE_NETWORK_RUNTIME_LIB.' }
+          $library = $libraryLine.Substring('ONE_NETWORK_RUNTIME_LIB='.Length)
+          if (-not (Test-Path $library)) { throw "Network runtime library missing: $library" }
+          if (-not (Test-Path "$library.one-target") -or -not (Test-Path "$library.one-link-args")) {
+            throw 'Target and linker-argument sidecars are required.'
+          }
+          "ONE_NETWORK_RUNTIME_LIB=$library" >> $env:GITHUB_ENV
+          "ONE_REQUIRE_NATIVE_NETWORK_RUNTIME=1" >> $env:GITHUB_ENV
+          Write-Host "Windows native network runtime: $library"
+
       - name: Build Windows native backend artifact
         working-directory: source
         shell: pwsh
@@ -178,6 +197,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'one native-build multi-module CLI execution failed on Windows.' }
           cargo test --locked -p one-cli --test cli package_command_serializes_and_executes_a_qualified_multi_module_graph -- --exact --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Multi-module package and run CLI flow failed on Windows.' }
+          cargo test --locked -p one-cli --test native_cli native_multi_module_network_function_executes_and_error_exit_cleans_context -- --exact --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native multi-module network execution or error cleanup failed on Windows.' }
 
       - name: Write exact-SHA runtime manifest
         working-directory: source
