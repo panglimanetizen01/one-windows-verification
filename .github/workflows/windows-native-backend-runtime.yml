@@ -167,6 +167,18 @@ jobs:
           "runtime_exit_code=$exitCode" >> $env:GITHUB_OUTPUT
           "runtime_output=$outputText" >> $env:GITHUB_OUTPUT
 
+      - name: Build and execute native multi-module project on Windows
+        working-directory: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo test --locked -p one-cli --test native_cli native_build_compiles_and_runs_qualified_exports_from_multiple_modules -- --exact --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Windows native multi-module executable build/run failed.' }
+          cargo test --locked -p one-cli --test cli native_build_command_builds_and_runs_a_multi_module_project -- --exact --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'one native-build multi-module CLI execution failed on Windows.' }
+          cargo test --locked -p one-cli --test cli package_command_serializes_and_executes_a_qualified_multi_module_graph -- --exact --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Multi-module package and run CLI flow failed on Windows.' }
+
       - name: Write exact-SHA runtime manifest
         working-directory: source
         shell: pwsh
